@@ -1,0 +1,10 @@
+paths:
+  data_dir: "/data/gmrd/dev"
+  extract_dir: "/data/gmrd/dev/extract"
+  lookup_dir: "/data/gmrd/dev/lookup"
+  output_dir: "/data/gmrd/dev/output"
+  reject_dir: "/data/gmrd/dev/reject"
+  archive_dir: "/data/gmrd/dev/archive"
+
+processing:
+  max_parallelism: 4
