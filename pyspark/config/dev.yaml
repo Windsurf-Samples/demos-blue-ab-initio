@@ -1,0 +1,77 @@
+# =============================================================================
+# GMRD PySpark ETL - DEV Environment Configuration
+# Migrated from pset/dev/gmrd_daily.pset + conf/dev/abinitio.cfg
+# =============================================================================
+
+environment: dev
+
+# --- Teradata connectivity ---
+teradata:
+  jdbc_url: "jdbc:teradata://TDDEV01/DATABASE=GMRD_CORE_DB,DBS_PORT=1025,CHARSET=UTF8,TMODE=ANSI"
+  username: "${TD_DEV_USER}"
+  password: "${TD_DEV_PASSWORD}"
+  max_sessions: 4
+
+# --- Calypso Oracle connectivity ---
+calypso:
+  jdbc_url: "jdbc:oracle:thin:@calypso-dev.internal:1521/CALDEV"
+  username: "${CALYPSO_DEV_USER}"
+  password: "${CALYPSO_DEV_PASSWORD}"
+
+# --- Murex Sybase connectivity ---
+murex:
+  jdbc_url: "jdbc:sybase:Tds:murex-dev.internal:5000/MXDM"
+  username: "${MUREX_DEV_USER}"
+  password: "${MUREX_DEV_PASSWORD}"
+
+# --- Summit Oracle connectivity ---
+summit:
+  jdbc_url: "jdbc:oracle:thin:@summit-dev.internal:1521/SMTDEV"
+  username: "${SUMMIT_DEV_USER}"
+  password: "${SUMMIT_DEV_PASSWORD}"
+
+# --- Market data feeds ---
+feeds:
+  bloomberg_dir: "/data/feeds/bloomberg/dev"
+  reuters_dir: "/data/feeds/reuters/dev"
+
+# --- Directories ---
+directories:
+  base: "/data/gmrd/dev"
+  output: "/data/gmrd/dev/data/extract"
+  extract: "/data/gmrd/dev/data/extract"
+  input: "/data/gmrd/dev/data/extract"
+  lookup: "/data/gmrd/dev/data/extract"
+  reject: "/data/gmrd/dev/data/reject"
+  archive: "/data/gmrd/dev/data/archive"
+  logs: "/data/gmrd/dev/logs"
+  temp: "/data/gmrd/dev/tmp"
+  hierarchy_file: "/data/gmrd/dev/data/reference/corporate_hierarchy.dat"
+
+# --- Processing ---
+processing:
+  max_parallelism: 2
+  max_sessions: 4
+  fetch_size: 5000
+  batch_size: 10000
+
+# --- Runtime ---
+runtime:
+  max_memory_mb: 4096
+  max_temp_space_gb: 50
+  checkpoint_enabled: true
+  log_level: "DEBUG"
+
+# --- Monitoring ---
+monitoring:
+  alert_email: "gmrd-dev-alerts@group.internal"
+  sla_trade_extract_mins: 60
+  sla_position_extract_mins: 60
+  sla_transform_mins: 60
+  sla_load_mins: 60
+  sla_total_batch_mins: 300
+
+# --- Archiving ---
+archiving:
+  retention_days: 7
+  compress: true

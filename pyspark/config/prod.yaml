@@ -1,0 +1,78 @@
+# =============================================================================
+# GMRD PySpark ETL - PROD Environment Configuration
+# Migrated from pset/prod/gmrd_daily.pset + conf/prod/abinitio.cfg
+# =============================================================================
+
+environment: prod
+
+# --- Teradata connectivity ---
+teradata:
+  jdbc_url: "jdbc:teradata://TDPRD01/DATABASE=GMRD_CORE_DB,DBS_PORT=1025,CHARSET=UTF8,TMODE=ANSI"
+  username: "${TD_PROD_USER}"
+  password: "${TD_PROD_PASSWORD}"
+  max_sessions: 16
+
+# --- Calypso Oracle connectivity ---
+calypso:
+  jdbc_url: "jdbc:oracle:thin:@calypso-prod.internal:1521/CALPRD"
+  username: "${CALYPSO_PROD_USER}"
+  password: "${CALYPSO_PROD_PASSWORD}"
+
+# --- Murex Sybase connectivity ---
+murex:
+  jdbc_url: "jdbc:sybase:Tds:murex-prod.internal:5000/MXDM"
+  username: "${MUREX_PROD_USER}"
+  password: "${MUREX_PROD_PASSWORD}"
+
+# --- Summit Oracle connectivity ---
+summit:
+  jdbc_url: "jdbc:oracle:thin:@summit-prod.internal:1521/SMTPRD"
+  username: "${SUMMIT_PROD_USER}"
+  password: "${SUMMIT_PROD_PASSWORD}"
+
+# --- Market data feeds ---
+feeds:
+  bloomberg_dir: "/data/feeds/bloomberg/prod"
+  reuters_dir: "/data/feeds/reuters/prod"
+
+# --- Directories ---
+directories:
+  base: "/data/gmrd/prod"
+  output: "/data/gmrd/prod/data/extract"
+  extract: "/data/gmrd/prod/data/extract"
+  input: "/data/gmrd/prod/data/extract"
+  lookup: "/data/gmrd/prod/data/extract"
+  reject: "/data/gmrd/prod/data/reject"
+  archive: "/data/gmrd/prod/data/archive"
+  logs: "/data/gmrd/prod/logs"
+  temp: "/data/gmrd/prod/tmp"
+  hierarchy_file: "/data/gmrd/prod/data/reference/corporate_hierarchy.dat"
+
+# --- Processing ---
+processing:
+  max_parallelism: 8
+  max_sessions: 16
+  fetch_size: 10000
+  batch_size: 50000
+
+# --- Runtime ---
+runtime:
+  max_memory_mb: 16384
+  max_temp_space_gb: 500
+  checkpoint_enabled: true
+  log_level: "WARN"
+
+# --- Monitoring ---
+monitoring:
+  alert_email: "gmrd-prod-alerts@group.internal"
+  escalation_email: "gmrd-oncall@group.internal"
+  sla_trade_extract_mins: 45
+  sla_position_extract_mins: 60
+  sla_transform_mins: 30
+  sla_load_mins: 45
+  sla_total_batch_mins: 180
+
+# --- Archiving ---
+archiving:
+  retention_days: 90
+  compress: true

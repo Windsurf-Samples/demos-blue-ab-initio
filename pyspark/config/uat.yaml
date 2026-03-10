@@ -1,0 +1,78 @@
+# =============================================================================
+# GMRD PySpark ETL - UAT Environment Configuration
+# Migrated from pset/uat/gmrd_daily.pset + conf/uat/abinitio.cfg
+# =============================================================================
+
+environment: uat
+
+# --- Teradata connectivity ---
+teradata:
+  jdbc_url: "jdbc:teradata://TDUAT01/DATABASE=GMRD_CORE_DB,DBS_PORT=1025,CHARSET=UTF8,TMODE=ANSI"
+  username: "${TD_UAT_USER}"
+  password: "${TD_UAT_PASSWORD}"
+  max_sessions: 12
+
+# --- Calypso Oracle connectivity ---
+calypso:
+  jdbc_url: "jdbc:oracle:thin:@calypso-uat.internal:1521/CALUAT"
+  username: "${CALYPSO_UAT_USER}"
+  password: "${CALYPSO_UAT_PASSWORD}"
+
+# --- Murex Sybase connectivity ---
+murex:
+  jdbc_url: "jdbc:sybase:Tds:murex-uat.internal:5000/MXDM"
+  username: "${MUREX_UAT_USER}"
+  password: "${MUREX_UAT_PASSWORD}"
+
+# --- Summit Oracle connectivity ---
+summit:
+  jdbc_url: "jdbc:oracle:thin:@summit-uat.internal:1521/SMTUAT"
+  username: "${SUMMIT_UAT_USER}"
+  password: "${SUMMIT_UAT_PASSWORD}"
+
+# --- Market data feeds ---
+feeds:
+  bloomberg_dir: "/data/feeds/bloomberg/uat"
+  reuters_dir: "/data/feeds/reuters/uat"
+
+# --- Directories ---
+directories:
+  base: "/data/gmrd/uat"
+  output: "/data/gmrd/uat/data/extract"
+  extract: "/data/gmrd/uat/data/extract"
+  input: "/data/gmrd/uat/data/extract"
+  lookup: "/data/gmrd/uat/data/extract"
+  reject: "/data/gmrd/uat/data/reject"
+  archive: "/data/gmrd/uat/data/archive"
+  logs: "/data/gmrd/uat/logs"
+  temp: "/data/gmrd/uat/tmp"
+  hierarchy_file: "/data/gmrd/uat/data/reference/corporate_hierarchy.dat"
+
+# --- Processing ---
+processing:
+  max_parallelism: 4
+  max_sessions: 12
+  fetch_size: 10000
+  batch_size: 50000
+
+# --- Runtime ---
+runtime:
+  max_memory_mb: 12288
+  max_temp_space_gb: 200
+  checkpoint_enabled: true
+  log_level: "INFO"
+
+# --- Monitoring ---
+monitoring:
+  alert_email: "gmrd-uat-alerts@group.internal"
+  escalation_email: "gmrd-dataeng@group.internal"
+  sla_trade_extract_mins: 45
+  sla_position_extract_mins: 60
+  sla_transform_mins: 30
+  sla_load_mins: 45
+  sla_total_batch_mins: 210
+
+# --- Archiving ---
+archiving:
+  retention_days: 60
+  compress: true
