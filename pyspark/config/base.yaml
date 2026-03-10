@@ -1,0 +1,22 @@
+paths:
+  data_dir: "/data/gmrd"
+  extract_dir: "/data/gmrd/extract"
+  lookup_dir: "/data/gmrd/lookup"
+  output_dir: "/data/gmrd/output"
+  reject_dir: "/data/gmrd/reject"
+  archive_dir: "/data/gmrd/archive"
+
+thresholds:
+  stale_threshold_pct: 0.001
+  outlier_threshold_pct: 0.20
+
+database:
+  jdbc_url: ""
+  user: ""
+  password: ""
+
+processing:
+  batch_id_prefix: "BATCH"
+  delimiter: "|"
+  header: true
+  max_parallelism: 2
