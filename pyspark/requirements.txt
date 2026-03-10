@@ -1,0 +1,7 @@
+pyspark>=3.4.0,<4.0.0
+pyyaml>=6.0
+jaydebeapi>=1.2.3
+JPype1>=1.4.0
+pytest>=7.0.0
+pytest-spark>=0.6.0
+apache-airflow>=2.7.0

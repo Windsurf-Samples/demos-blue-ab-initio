@@ -10,6 +10,7 @@ trigger:
       - dml/*
       - xfr/*
       - sql/*
+      - pyspark/*
 
 pr:
   branches:
@@ -26,10 +27,13 @@ variables:
     value: '/opt/abinitio/V3.6'
   - name: GDE_HOME
     value: '/opt/abinitio/GDE4.2'
+  - name: PYTHON_VERSION
+    value: '3.11'
 
 stages:
-  - stage: Validate
-    displayName: 'Graph Validation'
+  # ── Ab Initio validation (legacy) ──────────────────────────────────────
+  - stage: ValidateAbInitio
+    displayName: 'Ab Initio Graph Validation'
     jobs:
       - job: ValidateGraphs
         displayName: 'Validate Ab Initio Graphs'
@@ -60,20 +64,72 @@ stages:
               done
             displayName: 'Compile graphs (DEV pset)'
 
+  # ── PySpark validation ─────────────────────────────────────────────────
+  - stage: ValidatePySpark
+    displayName: 'PySpark Validation'
+    jobs:
+      - job: LintAndTest
+        displayName: 'Lint, Type Check & Unit Tests'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '$(PYTHON_VERSION)'
+            displayName: 'Set up Python $(PYTHON_VERSION)'
+
           - script: |
-              # Validate SQL files
+              cd pyspark
+              pip install --upgrade pip
+              pip install -r requirements.txt
+              pip install ruff mypy
+            displayName: 'Install dependencies'
+
+          - script: |
+              cd pyspark
+              echo "=== Linting with ruff ==="
+              ruff check . --output-format=github
+            displayName: 'Python lint (ruff)'
+
+          - script: |
+              cd pyspark
+              echo "=== Type checking with mypy ==="
+              mypy --ignore-missing-imports --no-error-summary \
+                   schemas/ utils/ transform/ load/ extract/
+            displayName: 'Type check (mypy)'
+
+          - script: |
+              cd pyspark
+              echo "=== Running unit tests ==="
+              python -m pytest tests/ -v --tb=short --junitxml=test-results.xml
+            displayName: 'Unit tests (pytest)'
+
+          - task: PublishTestResults@2
+            condition: always()
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: 'pyspark/test-results.xml'
+              testRunTitle: 'PySpark Unit Tests'
+            displayName: 'Publish test results'
+
+      - job: LintSQL
+        displayName: 'Lint SQL Scripts'
+        steps:
+          - script: |
               pip install sqlfluff==2.3.5
               sqlfluff lint sql/ --dialect teradata
+              sqlfluff lint pyspark/sql/ --dialect teradata
             displayName: 'Lint SQL scripts'
 
+  # ── Deploy to DEV ──────────────────────────────────────────────────────
   - stage: DeployDEV
     displayName: 'Deploy to DEV'
-    dependsOn: Validate
+    dependsOn:
+      - ValidateAbInitio
+      - ValidatePySpark
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
     jobs:
       - deployment: DeployDev
-        displayName: 'Deploy graphs to DEV sandbox'
-        environment: 'GMRD-AbInitio-DEV'
+        displayName: 'Deploy to DEV'
+        environment: 'GMRD-DEV'
         strategy:
           runOnce:
             deploy:
@@ -82,18 +138,36 @@ stages:
                     export AB_HOME=${AB_HOME}
                     source ${AB_HOME}/abinitio.setup
                     make deploy ENV=dev
-                  displayName: 'Deploy to DEV sandbox'
+                  displayName: 'Deploy Ab Initio graphs to DEV'
                   env:
                     AB_DEV_PASSWORD: $(GMRD_AB_DEV_PASSWORD)
 
+                - script: |
+                    cd pyspark
+                    pip install --upgrade pip
+                    pip install build
+                    python -m build --wheel
+                    echo "=== PySpark wheel built ==="
+                    ls -la dist/
+                  displayName: 'Build PySpark wheel'
+
+                - script: |
+                    echo "Deploying PySpark package to DEV Spark cluster"
+                    # Upload wheel to artifact store / HDFS / S3
+                    # cp pyspark/dist/*.whl /deploy/target/dev/
+                  displayName: 'Deploy PySpark package to DEV'
+
+  # ── Deploy to SIT ──────────────────────────────────────────────────────
   - stage: DeploySIT
     displayName: 'Deploy to SIT'
-    dependsOn: Validate
+    dependsOn:
+      - ValidateAbInitio
+      - ValidatePySpark
     condition: and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/heads/release/'))
     jobs:
       - deployment: DeploySit
-        displayName: 'Deploy graphs to SIT sandbox'
-        environment: 'GMRD-AbInitio-SIT'
+        displayName: 'Deploy to SIT'
+        environment: 'GMRD-SIT'
         strategy:
           runOnce:
             deploy:
@@ -102,16 +176,27 @@ stages:
                     export AB_HOME=${AB_HOME}
                     source ${AB_HOME}/abinitio.setup
                     make deploy ENV=sit
-                  displayName: 'Deploy to SIT sandbox'
+                  displayName: 'Deploy Ab Initio graphs to SIT'
 
+                - script: |
+                    cd pyspark
+                    pip install build
+                    python -m build --wheel
+                  displayName: 'Build PySpark wheel'
+
+                - script: |
+                    echo "Deploying PySpark package to SIT Spark cluster"
+                  displayName: 'Deploy PySpark package to SIT'
+
+  # ── Deploy to UAT ──────────────────────────────────────────────────────
   - stage: DeployUAT
     displayName: 'Deploy to UAT'
     dependsOn: DeploySIT
     condition: succeeded()
     jobs:
       - deployment: DeployUat
-        displayName: 'Deploy graphs to UAT sandbox'
-        environment: 'GMRD-AbInitio-UAT'
+        displayName: 'Deploy to UAT'
+        environment: 'GMRD-UAT'
         strategy:
           runOnce:
             deploy:
@@ -120,16 +205,27 @@ stages:
                     export AB_HOME=${AB_HOME}
                     source ${AB_HOME}/abinitio.setup
                     make deploy ENV=uat
-                  displayName: 'Deploy to UAT sandbox'
+                  displayName: 'Deploy Ab Initio graphs to UAT'
 
+                - script: |
+                    cd pyspark
+                    pip install build
+                    python -m build --wheel
+                  displayName: 'Build PySpark wheel'
+
+                - script: |
+                    echo "Deploying PySpark package to UAT Spark cluster"
+                  displayName: 'Deploy PySpark package to UAT'
+
+  # ── Deploy to PROD (manual approval gate) ──────────────────────────────
   - stage: DeployPROD
     displayName: 'Deploy to PROD'
     dependsOn: DeployUAT
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
     jobs:
       - deployment: DeployProd
-        displayName: 'Deploy graphs to PROD sandbox'
-        environment: 'GMRD-AbInitio-PROD'
+        displayName: 'Deploy to PROD'
+        environment: 'GMRD-PROD'
         strategy:
           runOnce:
             preDeploy:
@@ -144,6 +240,16 @@ stages:
                     export AB_HOME=${AB_HOME}
                     source ${AB_HOME}/abinitio.setup
                     make deploy ENV=prod
-                  displayName: 'Deploy to PROD sandbox'
+                  displayName: 'Deploy Ab Initio graphs to PROD'
                   env:
                     AB_PROD_PASSWORD: $(GMRD_AB_PROD_PASSWORD)
+
+                - script: |
+                    cd pyspark
+                    pip install build
+                    python -m build --wheel
+                  displayName: 'Build PySpark wheel'
+
+                - script: |
+                    echo "Deploying PySpark package to PROD Spark cluster"
+                  displayName: 'Deploy PySpark package to PROD'

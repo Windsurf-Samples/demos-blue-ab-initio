@@ -1,0 +1,149 @@
+# =============================================================================
+# GMRD PySpark ETL - Shared Base Configuration
+# Migrated from Ab Initio pset and conf files
+# =============================================================================
+
+project:
+  name: GMRD
+  description: "Global Markets Risk Data ETL Platform"
+
+# --- Schema / table names ---
+tables:
+  staging:
+    trades_calypso: "GMRD_STG_DB.STG_TRADES_CALYPSO"
+    trades_murex: "GMRD_STG_DB.STG_TRADES_MUREX"
+    trades_summit: "GMRD_STG_DB.STG_TRADES_SUMMIT"
+    positions_raw: "GMRD_STG_DB.STG_POSITIONS_RAW"
+    market_data_raw: "GMRD_STG_DB.STG_MARKET_DATA_RAW"
+    counterparty_raw: "GMRD_STG_DB.STG_COUNTERPARTY_RAW"
+  core:
+    trades: "GMRD_CORE_DB.TRD_TRADES"
+    positions: "GMRD_CORE_DB.POS_DAILY_POSITIONS"
+    counterparties: "GMRD_CORE_DB.CTR_COUNTERPARTIES"
+    hierarchy: "GMRD_CORE_DB.CTR_HIERARCHY"
+    eod_prices: "GMRD_CORE_DB.MKT_EOD_PRICES"
+    fx_rates: "GMRD_CORE_DB.MKT_FX_RATES"
+    yield_curves: "GMRD_CORE_DB.MKT_YIELD_CURVES"
+    vol_surfaces: "GMRD_CORE_DB.MKT_VOL_SURFACES"
+  audit:
+    batch_control: "GMRD_CORE_DB.AUD_BATCH_CONTROL"
+    data_lineage: "GMRD_CORE_DB.AUD_DATA_LINEAGE"
+    data_quality_log: "GMRD_CORE_DB.AUD_DATA_QUALITY_LOG"
+    reconciliation: "GMRD_CORE_DB.AUD_RECONCILIATION"
+
+# --- Stored procedures ---
+stored_procedures:
+  trade_lifecycle: "GMRD_CORE_DB.SP_TRADE_LIFECYCLE"
+  position_snapshot: "GMRD_CORE_DB.SP_DAILY_POSITION_SNAPSHOT"
+  load_audit_macro: "GMRD_CORE_DB.MCR_LOAD_AUDIT"
+
+# --- Thresholds ---
+thresholds:
+  stale_threshold_pct: 0.001
+  outlier_threshold_pct: 0.20
+  stale_price_threshold_days: 3
+
+# --- Reconciliation tolerances ---
+tolerances:
+  trade_count_abs: 10
+  position_count_abs: 5
+  market_value_abs: 1000000.00
+  market_value_pct: 0.01
+
+# --- File settings ---
+file_settings:
+  delimiter: "|"
+  header: true
+  encoding: "UTF-8"
+
+# --- Asset class derivation ---
+asset_class_mapping:
+  IR:
+    - IRS
+    - FRA
+    - SWAP
+    - SWAPTION
+    - CAP
+    - FLOOR
+  FX:
+    - FX_SPOT
+    - FX_FWD
+    - FX_SWAP
+    - FX_OPTION
+    - NDF
+  EQ:
+    - EQUITY
+    - EQUITY_SWAP
+    - EQUITY_OPTION
+    - CFD
+    - ETF
+  CR:
+    - CDS
+    - CDO
+    - CLN
+    - TRS
+    - BOND
+  CO:
+    - COMMODITY
+    - COMMODITY_SWAP
+    - COMMODITY_OPTION
+
+# --- Region mapping ---
+region_mapping:
+  EMEA:
+    - GB
+    - DE
+    - FR
+    - IT
+    - ES
+    - NL
+    - BE
+    - CH
+    - IE
+    - LU
+    - AT
+    - SE
+    - "NO"
+    - DK
+    - FI
+    - PT
+  AMERICAS:
+    - US
+    - CA
+    - MX
+    - BR
+    - AR
+    - CL
+    - CO
+  APAC:
+    - JP
+    - CN
+    - HK
+    - SG
+    - AU
+    - NZ
+    - KR
+    - IN
+    - TW
+    - TH
+    - MY
+    - ID
+    - PH
+
+# --- Regulatory class mapping ---
+regulatory_class_mapping:
+  SOVEREIGN:
+    - SOVEREIGN
+    - CENTRAL_BANK
+  INSTITUTION:
+    - BANK
+    - INSTITUTION
+  CORPORATE:
+    - CORPORATE
+  RETAIL: []  # default fallback
+
+# --- JDBC driver JARs ---
+jdbc_jars:
+  teradata: "terajdbc4.jar"
+  oracle: "ojdbc8.jar"
+  sybase: "jconn4.jar"
